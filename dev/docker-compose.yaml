@@ -51,9 +51,8 @@ services:
       service: fhir-smoketest
 
   wahs-seeder:
-    build:
-      context: ${WAHS_ENGINE_CONTEXT:-../../wahs-engine}
-    image: wahs-engine:dev
+    # Override WAHS_ENGINE_IMAGE to test a local build if needed.
+    image: ${WAHS_ENGINE_IMAGE:-ghcr.io/pmanko/wahs-engine:latest}
     depends_on:
       fhir:
         condition: service_healthy
@@ -85,6 +84,10 @@ services:
       service: shl-creator
     environment:
       WAHS_ENGINE_URL: http://wahs-engine:8080/v1
+      WAHS_DEFAULT_MODEL: ${WAHS_DEFAULT_MODEL:-wahs-26b}
+      HEALTH_CHAT_BACKEND: ${HEALTH_CHAT_BACKEND:-wahs-engine}
+      LLM_API_BASE: ${LLM_BASE_URL:-https://llm.co.dev.cirg.uw.edu/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
       SERVER_API_BASE: http://shl-server:3000/api
     env_file:
       - path: shl-creator.env.default
@@ -96,15 +99,19 @@ services:
       - internal
 
   wahs-engine:
-    build:
-      context: ${WAHS_ENGINE_CONTEXT:-../../wahs-engine}
-    image: wahs-engine:dev
+    # Override WAHS_ENGINE_IMAGE to test a local build if needed.
+    image: ${WAHS_ENGINE_IMAGE:-ghcr.io/pmanko/wahs-engine:latest}
     environment:
       WAHS_FHIR_AUTH_BASE_URL: http://fhir-auth:8080/fhir
-      LLM_BASE_URL: ${LLM_BASE_URL:-https://chat.co.dev.cirg.uw.edu/v1}
-      LLM_API_KEY: ${LLM_API_KEY:-}
-      WAHS_DEFAULT_MODEL: ${WAHS_DEFAULT_MODEL:-gemma-4-e4b}
       WAHS_ALLOW_LOCAL_BUNDLE_MODE: "false"
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://llm.co.dev.cirg.uw.edu/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      WAHS_DEFAULT_MODEL: ${WAHS_DEFAULT_MODEL:-wahs-26b}
+      WAHS_DEFAULT_PROFILE: ${WAHS_DEFAULT_PROFILE:-core-enriched}
+      WAHS_PREFERRED_CHART_TOKENS: ${WAHS_PREFERRED_CHART_TOKENS:-16384}
+      WAHS_PROVIDER_FLAVOR: ${WAHS_PROVIDER_FLAVOR:-litellm}
+      WAHS_CONTEXT_WINDOW: ${WAHS_CONTEXT_WINDOW:-65536}
+      WAHS_OLLAMA_NUM_CTX: ${WAHS_OLLAMA_NUM_CTX:-65536}
     labels:
       - traefik.enable=true
       - traefik.http.routers.wahs-engine-${COMPOSE_PROJECT_NAME}.rule=Host(`wahs-engine.${BASE_DOMAIN}`)
